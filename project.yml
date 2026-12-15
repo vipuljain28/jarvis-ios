@@ -1,0 +1,42 @@
+name: Jarvis
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "16.0"
+
+packages:
+  JarvisPackage:
+    path: .
+  WhisperKit:
+    url: https://github.com/argmaxinc/argmax-oss-swift.git
+    exactVersion: "1.1.0"
+
+targets:
+  Jarvis:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: JarvisApp
+        excludes:
+          - "Agent/README.md"
+          - "Info.plist"
+    settings:
+      base:
+        PRODUCT_NAME: Jarvis
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.jarvis
+        INFOPLIST_FILE: JarvisApp/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait"
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "0.8.1"
+        CURRENT_PROJECT_VERSION: "1"
+    dependencies:
+      - package: JarvisPackage
+        product: JarvisCore
+      - package: WhisperKit
+        product: WhisperKit
