@@ -165,6 +165,11 @@ public actor SQLiteAuditStore: AuditEventStoring {
 
     @discardableResult
     public func prune(olderThan cutoff: Date) async throws -> Int {
+        try pruneSync(olderThan: cutoff)
+    }
+
+    @discardableResult
+    private func pruneSync(olderThan cutoff: Date) throws -> Int {
         do {
             let statement = try SQLiteStoreSupport.prepare(
                 "DELETE FROM audit_events WHERE timestamp < ?;",
@@ -181,7 +186,7 @@ public actor SQLiteAuditStore: AuditEventStoring {
 
     private func enforceRetentionAndCapacity(referenceDate: Date) throws {
         let cutoff = referenceDate.addingTimeInterval(-retentionSeconds)
-        _ = try prune(olderThan: cutoff)
+        _ = try pruneSync(olderThan: cutoff)
 
         let trimStatement = try SQLiteStoreSupport.prepare(
             """

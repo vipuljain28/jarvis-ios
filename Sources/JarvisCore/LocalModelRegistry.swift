@@ -145,23 +145,25 @@ public struct StreamingSHA256: Sendable {
         guard FileManager.default.fileExists(atPath: url.path) else {
             throw ModelVerificationFailure.fileMissing
         }
-        guard let handle = try? FileHandle(forReadingFrom: url) else {
+        guard let stream = InputStream(url: url) else {
             throw ModelVerificationFailure.unreadableFile
         }
-        defer { try? handle.close() }
+        stream.open()
+        defer { stream.close() }
 
         var hasher = StreamingSHA256()
+        var buffer = [UInt8](repeating: 0, count: max(1, chunkSize))
         var total: UInt64 = 0
         while true {
-            let chunk: Data?
-            do {
-                chunk = try handle.read(upToCount: chunkSize)
-            } catch {
+            let bytesRead = stream.read(&buffer, maxLength: buffer.count)
+            if bytesRead < 0 {
                 throw ModelVerificationFailure.unreadableFile
             }
-            guard let chunk, !chunk.isEmpty else { break }
-            total &+= UInt64(chunk.count)
-            hasher.update(chunk)
+            if bytesRead == 0 {
+                break
+            }
+            total &+= UInt64(bytesRead)
+            hasher.update(buffer[0..<bytesRead])
         }
         guard total > 0 else { throw ModelVerificationFailure.emptyFile }
         return (hasher.finalizeHex(), total)
