@@ -169,12 +169,18 @@ final class LocalModelManager: ObservableObject {
 
     private static func describe(_ failure: ModelVerificationFailure) -> String {
         switch failure {
-        case .fileMissing: "Model file could not be found."
-        case .unreadableFile: "Model file could not be read."
-        case .invalidFileExtension: "Select a valid .gguf model file."
-        case .emptyFile: "The selected model file is empty."
-        case .checksumFormatInvalid: "Expected SHA-256 must be a 64-character hex string."
-        case .checksumMismatch: "Model SHA-256 checksum did not match; import aborted."
+        case .fileMissing:
+            return "Model file could not be found."
+        case .unreadableFile:
+            return "Model file could not be read."
+        case .invalidFileExtension:
+            return "Select a valid .gguf model file."
+        case .emptyFile:
+            return "The selected model file is empty."
+        case .checksumFormatInvalid:
+            return "Expected SHA-256 must be a 64-character hex string."
+        case .checksumMismatch:
+            return "Model SHA-256 checksum did not match; import aborted."
         case .insufficientMemory(let required, let budget):
             let reqMB = required / (1_024 * 1_024)
             let budgetMB = budget / (1_024 * 1_024)

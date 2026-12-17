@@ -26,8 +26,7 @@ final class JarvisAppServices: ObservableObject {
 
         do {
             let repository = try LocalNotesRepositoryFactory.make()
-            notesRepository = repository
-            toolCoordinator = try ToolExecutionCoordinator(
+            let coordinator = try ToolExecutionCoordinator(
                 executors: [
                     LocalNotesToolExecutor(repository: repository),
                     eventKit,
@@ -35,6 +34,8 @@ final class JarvisAppServices: ObservableObject {
                 ],
                 auditStore: audit
             )
+            notesRepository = repository
+            toolCoordinator = coordinator
             initializationError = nil
         } catch {
             notesRepository = nil

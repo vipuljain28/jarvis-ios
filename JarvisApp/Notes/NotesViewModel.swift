@@ -76,15 +76,15 @@ final class NotesViewModel: ObservableObject {
             return "The local notes store could not complete that operation."
         }
         switch error {
-        case .invalidTitle: "Enter a note title."
-        case .titleTooLong: "The note title is too long."
-        case .bodyTooLong: "The note body is too long."
-        case .invalidQuery: "Enter a shorter search query."
-        case .invalidLimit: "The requested number of notes is invalid."
-        case .noChanges: "Make at least one change before saving."
-        case .notFound: "That note no longer exists. Refresh the list and try again."
+        case .invalidTitle: return "Enter a note title."
+        case .titleTooLong: return "The note title is too long."
+        case .bodyTooLong: return "The note body is too long."
+        case .invalidQuery: return "Enter a shorter search query."
+        case .invalidLimit: return "The requested number of notes is invalid."
+        case .noChanges: return "Make at least one change before saving."
+        case .notFound: return "That note no longer exists. Refresh the list and try again."
         case .storageUnavailable, .corruptStore, .protectionUnavailable:
-            "The protected local notes store is unavailable. Unlock the iPhone and try again."
+            return "The protected local notes store is unavailable. Unlock the iPhone and try again."
         }
     }
 }
