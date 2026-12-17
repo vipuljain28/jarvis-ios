@@ -8,6 +8,7 @@ struct SettingsAndModelsView: View {
     @ObservedObject private var modelManager: LocalModelManager
 
     @State private var showingGGUFImporter = false
+    @State private var showingWhisperKitImporter = false
     @State private var expectedSHA256 = ""
     @State private var calendarStatus: NativeAuthorizationStatus = .notDetermined
     @State private var remindersStatus: NativeAuthorizationStatus = .notDetermined
@@ -31,9 +32,13 @@ struct SettingsAndModelsView: View {
                         Text(modelManager.whisperKitInstalled ? "Installed" : "Not Installed")
                             .foregroundStyle(modelManager.whisperKitInstalled ? .green : .orange)
                     }
-                    Text("Place a reviewed multilingual WhisperKit Core ML directory at Application Support/Jarvis/Models/WhisperKit. Automatic downloads are disabled.")
+                    Text(modelManager.whisperKitStatusMessage)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                    Button("Import WhisperKit Model Folder") {
+                        showingWhisperKitImporter = true
+                    }
+                    .disabled(modelManager.isBusy)
                     Button("Recheck WhisperKit Folder") {
                         modelManager.refreshInventory()
                     }
@@ -154,6 +159,16 @@ struct SettingsAndModelsView: View {
             .navigationTitle("Models & Tools")
             .task { await reloadState() }
             .refreshable { await reloadState() }
+            .fileImporter(
+                isPresented: $showingWhisperKitImporter,
+                allowedContentTypes: [.folder],
+                allowsMultipleSelection: false
+            ) { result in
+                guard case .success(let urls) = result, let url = urls.first else { return }
+                Task {
+                    await modelManager.importWhisperKitFolder(from: url)
+                }
+            }
             .fileImporter(
                 isPresented: $showingGGUFImporter,
                 allowedContentTypes: [UTType(filenameExtension: "gguf") ?? .data],

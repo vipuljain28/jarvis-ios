@@ -31,6 +31,7 @@ final class LocalModelManager: ObservableObject {
     @Published private(set) var activeLLM: LocalModelDescriptor?
     @Published private(set) var llmStatusMessage = "No local GGUF model loaded. Import a verified Qwen GGUF model to enable on-device reasoning."
     @Published private(set) var whisperKitInstalled = false
+    @Published private(set) var whisperKitStatusMessage = "Place or import a multilingual WhisperKit Core ML folder."
     @Published private(set) var isBusy = false
 
     private(set) var inferenceEngine: (any InferenceEngine)?
@@ -64,6 +65,9 @@ final class LocalModelManager: ObservableObject {
             atPath: Self.whisperKitDirectory.path,
             isDirectory: &isWhisperDir
         ) && isWhisperDir.boolValue
+        whisperKitStatusMessage = whisperKitInstalled
+            ? "Multilingual WhisperKit folder installed."
+            : "Place or import a multilingual WhisperKit Core ML folder."
 
         guard let files = try? FileManager.default.contentsOfDirectory(
             at: Self.llmDirectory,
@@ -90,6 +94,46 @@ final class LocalModelManager: ObservableObject {
                     licenseName: "Verify model card license"
                 )
             }
+    }
+
+    func importWhisperKitFolder(from sourceURL: URL) async {
+        isBusy = true
+        defer { isBusy = false }
+
+        let scoped = sourceURL.startAccessingSecurityScopedResource()
+        defer {
+            if scoped { sourceURL.stopAccessingSecurityScopedResource() }
+        }
+
+        do {
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: sourceURL.path, isDirectory: &isDirectory),
+                  isDirectory.boolValue else {
+                whisperKitStatusMessage = "Select a WhisperKit model folder, not a single file."
+                return
+            }
+
+            let contents = try FileManager.default.contentsOfDirectory(atPath: sourceURL.path)
+            let hasCoreML = contents.contains { $0.hasSuffix(".mlmodelc") }
+            guard hasCoreML else {
+                whisperKitStatusMessage = "Selected folder does not contain .mlmodelc Core ML bundles."
+                return
+            }
+
+            let destination = Self.whisperKitDirectory
+            try FileManager.default.createDirectory(
+                at: destination.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            if FileManager.default.fileExists(atPath: destination.path) {
+                try FileManager.default.removeItem(at: destination)
+            }
+            try FileManager.default.copyItem(at: sourceURL, to: destination)
+            refreshInventory()
+            whisperKitStatusMessage = "Imported \(sourceURL.lastPathComponent) into Application Support/Jarvis/Models/WhisperKit."
+        } catch {
+            whisperKitStatusMessage = "Could not import WhisperKit folder: \(error.localizedDescription)"
+        }
     }
 
     func importGGUF(from sourceURL: URL, expectedSHA256: String? = nil) async {

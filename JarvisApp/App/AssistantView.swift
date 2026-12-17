@@ -207,6 +207,11 @@ struct AssistantView: View {
         .onChange(of: composersAccessEnabled) { _, _ in
             Task { await refreshPermissions() }
         }
+        .onChange(of: modelManager.whisperKitInstalled) { _, installed in
+            if installed {
+                Task { await speechRecognition.prepare() }
+            }
+        }
         .onChange(of: approval.lastAssistantResponse) { _, newResponse in
             guard ttsEnabled, !newResponse.isEmpty else { return }
             speechOutput.speak(newResponse, language: speechLanguageRaw)
