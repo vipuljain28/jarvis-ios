@@ -1,4 +1,4 @@
-#if canImport(SwiftUI)
+#if os(iOS) && canImport(SwiftUI)
 import SwiftUI
 import JarvisCore
 
@@ -57,14 +57,14 @@ struct ToolConfirmationView: View {
 
     private func display(_ value: JSONValue) -> String {
         switch value {
-        case .string(let value): value
-        case .number(let value): String(value)
-        case .bool(let value): value ? "true" : "false"
+        case .string(let value): return value
+        case .number(let value): return String(value)
+        case .bool(let value): return value ? "true" : "false"
         case .object, .array:
             if let data = try? JSONEncoder().encode(value),
                let text = String(data: data, encoding: .utf8) { return text }
             return "[structured value]"
-        case .null: "null"
+        case .null: return "null"
         }
     }
 }
