@@ -51,32 +51,13 @@ final class ForegroundAudioCapture: ObservableObject {
                 throw CaptureError.inputUnavailable
             }
 
-            let sourceSampleRate = format.sampleRate
-            let sourceChannelCount = Int(format.channelCount)
             let streamPair = AsyncStream<AudioInputFrame>.makeStream(bufferingPolicy: .bufferingNewest(8))
             frameStream = streamPair.stream
             frameContinuation = streamPair.continuation
             // Attach the consumer before the audio engine starts so the bounded
             // newest-frame buffer cannot discard the beginning of an utterance.
             onStreamReady?(streamPair.stream)
-            let continuation = streamPair.continuation
-            input.installTap(onBus: 0, bufferSize: 1_024, format: format) { buffer, _ in
-                guard let channels = buffer.floatChannelData else { return }
-                let frameCount = Int(buffer.frameLength)
-                guard frameCount > 0 else { return }
-
-                var mono = [Float](repeating: 0, count: frameCount)
-                for frameIndex in 0..<frameCount {
-                    var sum: Float = 0
-                    for channelIndex in 0..<sourceChannelCount {
-                        sum += channels[channelIndex][frameIndex]
-                    }
-                    mono[frameIndex] = sum / Float(sourceChannelCount)
-                }
-
-                let frame = AudioInputFrame(samples: mono, sampleRate: sourceSampleRate)
-                _ = continuation.yield(frame)
-            }
+            Self.installMonoTap(on: input, format: format, continuation: streamPair.continuation)
             tapInstalled = true
 
             engine.prepare()
@@ -119,7 +100,7 @@ final class ForegroundAudioCapture: ObservableObject {
         interruptionObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification,
             object: AVAudioSession.sharedInstance(),
-            queue: nil
+            queue: .main
         ) { [weak self] notification in
             guard
                 let rawValue = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
@@ -161,6 +142,33 @@ final class ForegroundAudioCapture: ObservableObject {
 
     private func syncPhase() {
         phase = stateMachine.phase
+    }
+
+    /// Must remain `nonisolated` so Swift 6 does not assert `@MainActor` on CoreAudio's realtime tap thread.
+    private nonisolated static func installMonoTap(
+        on input: AVAudioInputNode,
+        format: AVAudioFormat,
+        continuation: AsyncStream<AudioInputFrame>.Continuation
+    ) {
+        input.installTap(onBus: 0, bufferSize: 1_024, format: format) { buffer, _ in
+            guard let channels = buffer.floatChannelData else { return }
+            let frameCount = Int(buffer.frameLength)
+            let channelCount = Int(buffer.format.channelCount)
+            let sampleRate = buffer.format.sampleRate
+            guard frameCount > 0, channelCount > 0, sampleRate > 0 else { return }
+
+            var mono = [Float](repeating: 0, count: frameCount)
+            for frameIndex in 0..<frameCount {
+                var sum: Float = 0
+                for channelIndex in 0..<channelCount {
+                    sum += channels[channelIndex][frameIndex]
+                }
+                mono[frameIndex] = sum / Float(channelCount)
+            }
+
+            let frame = AudioInputFrame(samples: mono, sampleRate: sampleRate)
+            _ = continuation.yield(frame)
+        }
     }
 
     private enum CaptureError: LocalizedError {
