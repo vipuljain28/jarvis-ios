@@ -14,7 +14,8 @@ let appDependencies: [Target.Dependency] = ["JarvisCore"] + (enableWhisperKit
 let package = Package(
     name: "JarvisCore",
     platforms: [
-        .iOS(.v17)
+        .iOS(.v17),
+        .macOS(.v13)
     ],
     products: [
         .library(name: "JarvisCore", targets: ["JarvisCore"]),
