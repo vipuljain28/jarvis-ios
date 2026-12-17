@@ -1,4 +1,4 @@
-#if canImport(EventKit)
+#if os(iOS) && canImport(EventKit)
 import EventKit
 import Foundation
 import JarvisCore
