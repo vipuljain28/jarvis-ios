@@ -169,7 +169,7 @@ actor LlamaCppInferenceEngine: InferenceEngine {
             let piece = tokenToPiece(token: nextToken, vocab: state.vocab)
             pendingUTF8.append(contentsOf: piece)
             let utf8Bytes = pendingUTF8.map { UInt8(bitPattern: $0) }
-            if let decoded = String(validating: utf8Bytes, as: UTF8.self) {
+            if let decoded = String(bytes: utf8Bytes, encoding: .utf8) {
                 pendingUTF8.removeAll()
                 output.append(decoded)
             }
