@@ -160,6 +160,7 @@ actor LlamaCppInferenceEngine: InferenceEngine {
 
         for _ in 0..<maxNewTokens {
             if Task.isCancelled { break }
+            await Task.yield()
 
             let nextToken = llama_sampler_sample(state.sampling, state.context, -1)
             if llama_vocab_is_eog(state.vocab, nextToken) {

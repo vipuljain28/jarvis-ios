@@ -107,11 +107,13 @@ public struct SystemComposerToolExecutor: ToolExecutor {
 
     @MainActor
     private func openExternalURL(_ url: URL) async -> Bool {
-        await withCheckedContinuation { continuation in
-            UIApplication.shared.open(url, options: [:]) { success in
-                continuation.resume(returning: success)
-            }
+        guard UIApplication.shared.canOpenURL(url) else {
+            return false
         }
+        // Dispatch without awaiting the completion handler across iOS background transition
+        // so `ToolExecutionCoordinator` and UI state never stall when switching apps.
+        UIApplication.shared.open(url, options: [:], completionHandler: nil)
+        return true
     }
 
     private func failure(_ request: ToolRequest, _ code: String, _ message: String) -> ToolResult {
