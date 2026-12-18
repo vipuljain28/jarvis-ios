@@ -1,0 +1,115 @@
+name: Jarvis iOS CI and Unsigned IPA
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      bundle_id:
+        description: "Optional bundle identifier override (default keeps com.example.jarvis)"
+        required: false
+        default: "com.example.jarvis"
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  core-tests-linux:
+    name: JarvisCore Tests (Linux Swift 6)
+    runs-on: ubuntu-24.04
+    container:
+      image: swift:6.0-noble
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install SQLite headers
+        run: apt-get update && apt-get install -y libsqlite3-dev
+
+      - name: Validate SwiftPM manifest
+        run: swift package dump-package
+
+      - name: Run JarvisCore unit tests
+        run: swift test
+
+      - name: Build release package
+        run: swift build -c release
+
+  ios-build-and-ipa:
+    name: iOS Build & Unsigned IPA (macOS Xcode)
+    runs-on: macos-15-intel
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          swift --version
+
+      - name: Run JarvisCore tests on macOS
+        run: swift test
+
+      - name: Download pinned llama.cpp XCFramework (b13435)
+        run: |
+          mkdir -p vendor_tmp vendor
+          curl -fL "https://github.com/ggml-org/llama.cpp/releases/download/b13435/llama-b13435-xcframework.zip" -o vendor_tmp/llama.zip
+          unzip -q vendor_tmp/llama.zip -d vendor_tmp/extracted
+          XC_PATH=$(find vendor_tmp/extracted -maxdepth 4 -type d -name "llama.xcframework" | head -n 1)
+          test -n "$XC_PATH"
+          cp -R "$XC_PATH" vendor/llama.xcframework
+          rm -rf vendor_tmp
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+
+      - name: Generate Xcode project
+        run: |
+          BUNDLE_ID="${{ github.event.inputs.bundle_id || 'com.example.jarvis' }}"
+          if [ "$BUNDLE_ID" != "com.example.jarvis" ]; then
+            sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER: com.example.jarvis/PRODUCT_BUNDLE_IDENTIFIER: $BUNDLE_ID/" project.yml
+          fi
+          xcodegen generate
+
+      - name: Build iOS app (device target, unsigned)
+        run: |
+          xcodebuild \
+            -project Jarvis.xcodeproj \
+            -scheme Jarvis \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Verify merged Info.plist keys
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/Jarvis.app"
+          test -d "$APP_PATH"
+          plutil -p "$APP_PATH/Info.plist" | grep -E "NSMicrophoneUsageDescription|NSCalendarsFullAccessUsageDescription|NSRemindersFullAccessUsageDescription"
+
+      - name: Package unsigned IPA for Sideloadly / AltStore
+        run: |
+          mkdir -p dist/Payload
+          cp -R "build/Build/Products/Release-iphoneos/Jarvis.app" dist/Payload/
+          (cd dist && zip -qry Jarvis-unsigned.ipa Payload)
+          shasum -a 256 dist/Jarvis-unsigned.ipa
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Jarvis-unsigned-ipa
+          path: dist/Jarvis-unsigned.ipa
+          if-no-files-found: error

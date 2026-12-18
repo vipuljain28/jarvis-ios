@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDisplayName</key>
+    <string>Jarvis</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Jarvis uses the microphone only while you start a voice session in the foreground. Audio is processed on this iPhone and is not uploaded.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Jarvis uses calendar access only when you ask it to read or create calendar events.</string>
+    <key>NSRemindersFullAccessUsageDescription</key>
+    <string>Jarvis uses reminders access only when you ask it to create or manage reminders.</string>
+    <key>LSApplicationQueriesSchemes</key>
+    <array>
+        <string>whatsapp</string>
+        <string>sms</string>
+        <string>mailto</string>
+    </array>
+</dict>
+</plist>

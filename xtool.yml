@@ -1,0 +1,5 @@
+version: 1
+# Temporary placeholder. Replace with a bundle identifier you control before signing/installing.
+bundleID: com.example.jarvis
+product: JarvisApp
+infoPath: JarvisApp/Info.plist
