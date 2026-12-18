@@ -89,7 +89,12 @@ actor LlamaCppInferenceEngine: InferenceEngine {
             throw LlamaAdapterError.contextInitFailed
         }
 
-        let batch = llama_batch_ext_init(context)
+        guard let batch = llama_batch_ext_init(context) else {
+            llama_free(context)
+            llama_model_free(model)
+            llama_backend_free()
+            throw LlamaAdapterError.contextInitFailed
+        }
         let sparams = llama_sampler_chain_default_params()
         guard let sampling = llama_sampler_chain_init(sparams) else {
             llama_batch_ext_free(batch)
@@ -163,7 +168,8 @@ actor LlamaCppInferenceEngine: InferenceEngine {
 
             let piece = tokenToPiece(token: nextToken, vocab: state.vocab)
             pendingUTF8.append(contentsOf: piece)
-            if let decoded = String(validatingUTF8: pendingUTF8 + [0]) {
+            let utf8Bytes = pendingUTF8.map { UInt8(bitPattern: $0) }
+            if let decoded = String(validating: utf8Bytes, as: UTF8.self) {
                 pendingUTF8.removeAll()
                 output.append(decoded)
             }
@@ -178,7 +184,7 @@ actor LlamaCppInferenceEngine: InferenceEngine {
         }
 
         if !pendingUTF8.isEmpty {
-            output.append(String(cString: pendingUTF8 + [0]))
+            output.append(String(decoding: pendingUTF8.map { UInt8(bitPattern: $0) }, as: UTF8.self))
         }
         return output.trimmingCharacters(in: .whitespacesAndNewlines)
     }
