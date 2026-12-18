@@ -40,3 +40,7 @@ targets:
         product: JarvisCore
       - package: WhisperKit
         product: WhisperKit
+      - framework: vendor/llama.xcframework
+        embed: true
+      - sdk: Metal.framework
+      - sdk: Accelerate.framework

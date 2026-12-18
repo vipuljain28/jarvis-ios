@@ -19,7 +19,7 @@ Priority: P0 = blocking foundation; P1 = MVP; P2 = later integration.
 - [ ] JAR-013 Add local persistence abstraction (P1)
 
 ## Epic E2 — Local AI
-- [ ] JAR-020 Integrate llama.cpp through a pinned, reproducible dependency (P0) — `#if canImport(llama)` boundary implemented in `LlamaCppInferenceEngine`; pinned XCFramework binary pending
+- [x] JAR-020 Integrate llama.cpp through a pinned, reproducible dependency (P0) — `ggml-org/llama.cpp` `b13435` XCFramework linked in CI (`project.yml`) and wired in `LlamaCppInferenceEngine`; device benchmark pending JAR-024
 - [x] JAR-021 Add model download/import and integrity verification (P0) — streaming pure-Swift SHA-256 verifier + `.fileImporter` UI implemented (`LocalModelRegistry`, `LocalModelManager`)
 - [x] JAR-022 Implement model lifecycle and memory guardrails (P0) — `DeviceMemoryGuardrail` + memory-warning auto-unload implemented; iPhone 13 Jetsam verification pending
 - [x] JAR-023 Implement constrained structured tool output parser (P0) — `ToolCallGrammarBuilder` (GBNF) + `AgentOrchestrator` + `ToolRequestDecoder` implemented; live `llama.cpp` execution pending JAR-020

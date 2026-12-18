@@ -17,3 +17,4 @@ Models/
 xtool/
 .bsp/
 .swiftpm/
+vendor/

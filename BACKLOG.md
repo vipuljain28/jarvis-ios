@@ -15,7 +15,7 @@ Authoritative master backlog synced with [docs/BACKLOG.md](docs/BACKLOG.md).
 - [ ] **JAR-012** Foreground microphone permission & lifecycle (P0) — `JAR-012a` code complete; **`JAR-012b` physical iPhone validation pending**
 
 ## Epic E2 — Local AI (`llama.cpp` & GGUF)
-- [ ] **JAR-020** Compile/pin `llama.xcframework` from `ggml-org/llama.cpp` and wire `LlamaCppInferenceEngine` C-API calls (P0)
+- [x] **JAR-020** Compile/pin `llama.xcframework` from `ggml-org/llama.cpp` (`b13435`) and wire `LlamaCppInferenceEngine` C-API calls (P0 — CI build & on-device benchmark pending)
 - [x] **JAR-021** GGUF import UI, storage path, and streaming SHA-256 verification (`LocalModelRegistry`, `LocalModelManager`) (P0 — core tested; device test pending)
 - [x] **JAR-022** Model lifecycle, `DeviceMemoryGuardrail`, and memory-warning unload (P0 — core tested; iPhone Jetsam validation pending)
 - [x] **JAR-023** GBNF grammar builder (`ToolCallGrammarBuilder`) & strict constrained tool/reply parser (`AgentOrchestrator`) (P0 — core tested; live `llama.cpp` decoding pending `JAR-020`)

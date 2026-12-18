@@ -57,6 +57,16 @@ jobs:
       - name: Run JarvisCore tests on macOS
         run: swift test
 
+      - name: Download pinned llama.cpp XCFramework (b13435)
+        run: |
+          mkdir -p vendor_tmp vendor
+          curl -fL "https://github.com/ggml-org/llama.cpp/releases/download/b13435/llama-b13435-xcframework.zip" -o vendor_tmp/llama.zip
+          unzip -q vendor_tmp/llama.zip -d vendor_tmp/extracted
+          XC_PATH=$(find vendor_tmp/extracted -maxdepth 4 -type d -name "llama.xcframework" | head -n 1)
+          test -n "$XC_PATH"
+          cp -R "$XC_PATH" vendor/llama.xcframework
+          rm -rf vendor_tmp
+
       - name: Install XcodeGen
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then
