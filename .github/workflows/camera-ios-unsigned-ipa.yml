@@ -54,9 +54,10 @@ jobs:
         run: |
           set -euo pipefail
           WORKSPACE=$(ls -d ios/*.xcworkspace | head -n 1)
-          SCHEME=$(xcodebuild -list -workspace "$WORKSPACE" -json \
-            | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['workspace']['schemes'][0])")
-          echo "Workspace: $WORKSPACE  Scheme: $SCHEME"
+          PROJECT=$(ls -d ios/*.xcodeproj | head -n 1)
+          SCHEME=$(xcodebuild -list -project "$PROJECT" -json \
+            | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['project']['schemes'][0])")
+          echo "Workspace: $WORKSPACE  Project: $PROJECT  Scheme: $SCHEME"
           xcodebuild \
             -workspace "$WORKSPACE" \
             -scheme "$SCHEME" \
