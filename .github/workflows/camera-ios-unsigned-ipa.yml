@@ -1,0 +1,88 @@
+name: Jarvis AI Camera iOS Unsigned IPA (Sideloadly)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'jarvis-ai-camera-mvp/**'
+      - '.github/workflows/camera-ios-unsigned-ipa.yml'
+
+concurrency:
+  group: camera-ios-unsigned-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: jarvis-ai-camera-mvp
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: jarvis-ai-camera-mvp/package-lock.json
+
+      - name: Install JS dependencies
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      - name: TypeScript check
+        run: npm run typecheck
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: camera-pods-${{ hashFiles('jarvis-ai-camera-mvp/package-lock.json') }}
+          restore-keys: camera-pods-
+
+      - name: Expo prebuild (iOS)
+        run: npx expo prebuild --platform ios --no-install
+
+      - name: Pod install
+        working-directory: jarvis-ai-camera-mvp/ios
+        run: pod install
+
+      - name: Build unsigned device app
+        run: |
+          set -euo pipefail
+          WORKSPACE=$(ls -d ios/*.xcworkspace | head -n 1)
+          SCHEME=$(xcodebuild -list -workspace "$WORKSPACE" -json \
+            | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['workspace']['schemes'][0])")
+          echo "Workspace: $WORKSPACE  Scheme: $SCHEME"
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP=$(find build/DerivedData/Build/Products -maxdepth 2 -name '*.app' -type d | head -n 1)
+          echo "App: $APP"
+          test -n "$APP"
+          rm -rf Payload Jarvis-Camera-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry Jarvis-Camera-unsigned.ipa Payload
+          ls -lh Jarvis-Camera-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jarvis-Camera-unsigned-ipa
+          path: jarvis-ai-camera-mvp/Jarvis-Camera-unsigned.ipa
+          retention-days: 14
