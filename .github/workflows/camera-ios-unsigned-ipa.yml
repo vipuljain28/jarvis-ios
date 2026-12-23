@@ -3,7 +3,7 @@ name: Jarvis AI Camera iOS Unsigned IPA (Sideloadly)
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feat/jarvis-v8-handover-and-ios-ci]
     paths:
       - 'jarvis-ai-camera-mvp/**'
       - '.github/workflows/camera-ios-unsigned-ipa.yml'
