@@ -22,7 +22,7 @@ public class JarvisNativeCameraView: ExpoView {
   private var movieDelegate: MovieDelegate?
   private var configuredKey: String = ""
 
-  public override init(appContext: AppContext? = nil) {
+  required public init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
     backgroundColor = .black
     let layer = AVCaptureVideoPreviewLayer(session: session)
@@ -34,8 +34,14 @@ public class JarvisNativeCameraView: ExpoView {
   public override func layoutSubviews() {
     super.layoutSubviews()
     previewLayer?.frame = bounds
-    if let connection = previewLayer?.connection, connection.isVideoRotationAngleSupported(90) {
-      connection.videoRotationAngle = 90
+    if let connection = previewLayer?.connection {
+      if #available(iOS 17.0, *) {
+        if connection.isVideoRotationAngleSupported(90) {
+          connection.videoRotationAngle = 90
+        }
+      } else if connection.isVideoOrientationSupported {
+        connection.videoOrientation = .portrait
+      }
     }
   }
 
